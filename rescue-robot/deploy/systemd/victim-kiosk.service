@@ -1,0 +1,43 @@
+# ~/.config/systemd/user/victim-kiosk.service  (user unit, runs as rescue-robot)
+#
+# Loads the victim display in a fullscreen Chromium window on the Pi's HDMI
+# output. The page itself is served by P2 at 127.0.0.1:8088.
+#
+# Enable with:
+#   sudo loginctl enable-linger rescue-robot
+#   sudo -u rescue-robot XDG_RUNTIME_DIR=/run/user/$(id -u rescue-robot) \
+#       systemctl --user enable --now victim-kiosk.service
+#
+# The `loginctl enable-linger` is essential — without it, the user session
+# tears down at logout and the kiosk never comes back after a reboot.
+
+[Unit]
+Description=Rescue Robot — Victim Display Kiosk
+After=graphical-session.target rescue-robot-p3.service
+Wants=rescue-robot-p3.service
+
+[Service]
+Type=simple
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=%h/.Xauthority
+
+# Small startup delay so P2 has a chance to bind its static server before
+# Chromium fires the first HTTP request (reduces connection refused churn).
+ExecStartPre=/bin/sleep 3
+
+ExecStart=/usr/bin/chromium-browser \
+    --kiosk \
+    --noerrdialogs \
+    --disable-infobars \
+    --no-first-run \
+    --disable-translate \
+    --disable-features=TranslateUI \
+    --autoplay-policy=no-user-gesture-required \
+    --check-for-update-interval=31536000 \
+    --app=http://127.0.0.1:8088/
+
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,15 @@
+# /etc/sudoers.d/rescue-robot
+#
+# P3 watchdog restarts cloudflared when it detects a hung tunnel.
+# This is the ONLY privileged operation the rescue-robot user can perform.
+#
+# Install:
+#   sudo cp rescue-robot.sudoers /etc/sudoers.d/rescue-robot
+#   sudo chmod 440 /etc/sudoers.d/rescue-robot
+#   sudo visudo -c        # validate syntax
+#
+# Do NOT widen this rule. Adding "*" would allow rescue-robot to restart
+# any service, which is not needed and not safe.
+
+rescue-robot ALL=(root) NOPASSWD: /bin/systemctl restart cloudflared
+rescue-robot ALL=(root) NOPASSWD: /usr/bin/systemctl restart cloudflared

@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body { height: 100%; background: #0B0D10; }
+
+  body {
+    font-feature-settings: "ss01", "cv11", "cv09";
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Leaflet on dark theme */
+  .leaflet-container {
+    background: #0B0D10 !important;
+    font-family: "IBM Plex Mono", monospace;
+  }
+
+  /* Invert tiles so OSM works on dark background.
+     Subtle desaturation matches our palette. */
+  .leaflet-tile {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) saturate(0.75) contrast(0.95);
+  }
+
+  .leaflet-control-attribution {
+    background: rgba(11, 13, 16, 0.6) !important;
+    color: #6B6558 !important;
+    font-size: 10px !important;
+  }
+
+  /* Hide scrollbars inside the dashboard — panels handle their own overflow */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+}
+
+@layer components {
+  /* Hairline dividers — avoid Tailwind's border utilities for this one
+     class because we want exactly 1px and aligned to device pixels. */
+  .hairline-b { box-shadow: 0 1px 0 0 #22282F; }
+  .hairline-r { box-shadow: 1px 0 0 0 #22282F; }
+  .hairline-t { box-shadow: 0 -1px 0 0 #22282F; }
+  .hairline-l { box-shadow: -1px 0 0 0 #22282F; }
+
+  /* A classical "bracketed" small caps label.
+     Used on panel headers to give the UI its paper-map feel. */
+  .bracket-label {
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    font-size: 10px;
+    color: #6B6558;
+    text-transform: uppercase;
+  }
+  .bracket-label::before { content: "["; margin-right: 0.4em; opacity: 0.6; }
+  .bracket-label::after  { content: "]"; margin-left:  0.4em; opacity: 0.6; }
+
+  /* Tabular figures: use everywhere numbers appear to prevent digit jitter */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-family: "IBM Plex Mono", monospace;
+  }
+}
+
+/* Subtle grid overlay on the app shell — barely visible, just texture */
+.ink-grid {
+  background-image:
+    linear-gradient(to right, rgba(232, 226, 211, 0.015) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(232, 226, 211, 0.015) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Scanline artifact on the video panel. Very subtle. */
+.scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2px,
+    rgba(232, 226, 211, 0.02) 3px,
+    transparent 4px
+  );
+}

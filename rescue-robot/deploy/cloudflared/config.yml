@@ -1,0 +1,74 @@
+# /etc/cloudflared/config.yml
+#
+# Tunnel ingress rules. Each incoming request at robot.example.com is
+# matched top-to-bottom against these rules and proxied to the first
+# matching local service. The last rule is a catch-all 404.
+#
+# Path anchoring uses Go regex ($) for exact WebSocket match.
+#
+# Setup:
+#   sudo cloudflared tunnel login
+#   sudo cloudflared tunnel create rescue-robot
+#   # copy the UUID printed above into `tunnel:` below and the credentials
+#   # file path
+#   sudo cloudflared tunnel route dns rescue-robot robot.example.com
+#   sudo systemctl enable --now cloudflared.service
+
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
+
+# Expose cloudflared's health / metrics endpoint on localhost so P3 can
+# probe it. Without this, P3 can only check systemctl is-active, which
+# misses hung-but-alive cases.
+metrics: 127.0.0.1:2000
+
+no-autoupdate: false
+
+# Log to journald via stderr (see systemd unit).
+loglevel: info
+transport-loglevel: warn
+
+ingress:
+
+  # ----- WebSocket for command/telemetry --------------------------------
+  # Must be first. Path anchored to avoid matching /control/foo.
+  # `ws://` scheme tells cloudflared to treat the upstream as WebSocket.
+  - hostname: robot.example.com
+    path: ^/control/ws$
+    service: ws://127.0.0.1:8001
+    originRequest:
+      noTLSVerify: true
+      connectTimeout: 10s
+      keepAliveTimeout: 90s
+      noHappyEyeballs: true
+
+  # ----- P1 HTTP API -----------------------------------------------------
+  # /api/ice-config, /api/session, etc.
+  - hostname: robot.example.com
+    path: ^/api/.*$
+    service: http://127.0.0.1:8001
+    originRequest:
+      noTLSVerify: true
+      connectTimeout: 10s
+
+  # ----- P2 WebRTC signalling ------------------------------------------
+  # POST /webrtc/offer ONLY — /webrtc/victim-offer is NOT in this list
+  # because it must remain localhost-only for the Chromium kiosk.
+  - hostname: robot.example.com
+    path: ^/webrtc/offer$
+    service: http://127.0.0.1:8002
+    originRequest:
+      noTLSVerify: true
+      connectTimeout: 10s
+
+  # ----- P1 /healthz (for external monitors, optional) -----------------
+  - hostname: robot.example.com
+    path: ^/healthz$
+    service: http://127.0.0.1:8001
+    originRequest:
+      noTLSVerify: true
+
+  # ----- Catch-all 404 --------------------------------------------------
+  # Dashboard HTML is on Vercel. Nothing else should hit the Pi over the
+  # tunnel. If somebody pokes at /foo, they get 404, not a backend.
+  - service: http_status:404

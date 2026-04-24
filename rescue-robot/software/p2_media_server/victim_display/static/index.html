@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rescue Link</title>
+  <link rel="stylesheet" href="/kiosk.css" />
+</head>
+<body>
+  <!-- Large calm status pill that NEVER says anything frightening. -->
+  <div id="status" class="status status--waiting" aria-live="polite">Connecting…</div>
+
+  <!-- Fullscreen video with a soft fallback while we wait. -->
+  <video
+    id="operator-video"
+    autoplay
+    playsinline
+    muted
+    disablepictureinpicture
+    controlslist="nodownload nofullscreen noremoteplayback"
+  ></video>
+
+  <!-- Audio out to USB speaker. Plays the operator's voice. -->
+  <audio id="operator-audio" autoplay></audio>
+
+  <!-- Soft last-frame fallback when video drops -->
+  <canvas id="last-frame-fallback" aria-hidden="true"></canvas>
+
+  <script src="/kiosk.js" defer></script>
+</body>
+</html>

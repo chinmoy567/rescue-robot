@@ -1,0 +1,67 @@
+# /etc/systemd/system/rescue-robot-p3.service
+#
+# P3 is the ONLY service we install. P3 itself spawns P1 and P2 as children.
+# That means systemd doesn't need to know about P1/P2 at all — their
+# supervision is P3's responsibility.
+#
+# If P3 dies, systemd restarts it. On start, P3 re-spawns P1 and P2 fresh.
+# This matches our "P3 crash ⇒ systemd restarts within 5 s" recovery matrix.
+
+[Unit]
+Description=Rescue Robot — P3 Watchdog (supervises P1 and P2)
+After=network-online.target cloudflared.service
+Wants=network-online.target cloudflared.service
+
+[Service]
+Type=simple
+User=rescue-robot
+Group=rescue-robot
+WorkingDirectory=/opt/rescue-robot/software
+
+EnvironmentFile=/etc/rescue-robot/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONPATH=/opt/rescue-robot/software
+
+ExecStart=/opt/rescue-robot/venv/bin/python -m p3_watchdog.main
+
+# Graceful stop: P3 traps SIGTERM, shuts down children, exits 0.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+Restart=always
+RestartSec=5
+
+# Rate limit: if P3 keeps crashing, don't hammer forever.
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=rescue-robot-p3
+
+# --- Hardening -----------------------------------------------------------
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=false   # false because aiortc/av JIT-compiles codecs
+
+# Writable paths (everything else is read-only)
+ReadWritePaths=/var/log/rescue-robot /run/rescue-robot
+
+# Device access (required to open /dev/ttyACM0, /dev/video0, /dev/serial0)
+# rescue-robot user is in groups: dialout, video, audio
+DeviceAllow=char-ttyACM rw
+DeviceAllow=char-video4linux rw
+DeviceAllow=char-alsa rw
+DeviceAllow=/dev/serial0 rw
+
+[Install]
+WantedBy=multi-user.target

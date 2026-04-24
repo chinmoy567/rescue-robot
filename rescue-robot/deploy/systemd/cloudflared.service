@@ -1,0 +1,27 @@
+# /etc/systemd/system/cloudflared.service
+#
+# Cloudflare Tunnel daemon. P3 probes it every 60 s via its metrics endpoint
+# at 127.0.0.1:2000/ready. If P3 can't reach the metrics endpoint twice in a
+# row, P3 triggers `sudo systemctl restart cloudflared` (allowed via
+# /etc/sudoers.d/rescue-robot).
+
+[Unit]
+Description=Cloudflare Tunnel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=root
+Group=root
+ExecStart=/usr/local/bin/cloudflared --config /etc/cloudflared/config.yml tunnel run
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=cloudflared
+
+[Install]
+WantedBy=multi-user.target
